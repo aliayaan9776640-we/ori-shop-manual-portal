@@ -2521,6 +2521,7 @@ function CheckoutDialog({
                   value={paymentSlipUrl}
                   onChange={(url) => setPaymentSlipUrl(url || "")}
                   folder="online-payment-slips"
+                  privateSlipClient={customerSupabase}
                 />
                 {bankSlipMissing && (
                   <div className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">

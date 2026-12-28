@@ -752,7 +752,7 @@ export default function PreOrders() {
                       <div>Account Name: <b>{settings?.account_name || "-"}</b></div>
                       <div>Account Number: <b>{settings?.account_number || "-"}</b></div>
                       <div className="mt-2 text-xs">{settings?.payment_note || ""}</div>
-                      <div className="mt-4"><FileUpload value={form.payment_slip_url} onChange={(v) => setForm({ ...form, payment_slip_url: v })} folder="payment-slips" /></div>
+                      <div className="mt-4"><FileUpload value={form.payment_slip_url} onChange={(v) => setForm({ ...form, payment_slip_url: v })} folder="payment-slips" privateSlipClient={supabase} /></div>
                     </div>
                   )}
                   {form.payment_method === "bml_gateway" && (

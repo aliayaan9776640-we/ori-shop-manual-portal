@@ -4,6 +4,7 @@ import { useOnlineAdminStore, orderToSaleItems } from "@/lib/onlineStore";
 import type { OnlineOrder, OnlineOrderStatus } from "@/lib/onlineStore";
 import { useStore, landedCostPerPiece, useCurrentUser } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
+import PaymentSlipLink from "@/components/PaymentSlipLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -514,14 +515,13 @@ export default function OnlineOrders() {
                       {selected.paymentMethod} · {selected.paymentStatus}
                     </div>
                     {(selected as any).paymentSlipUrl && (
-                      <a
-                        href={(selected as any).paymentSlipUrl}
-                        target="_blank"
-                        rel="noreferrer"
+                      <PaymentSlipLink
+                        client={supabase}
+                        value={(selected as any).paymentSlipUrl}
                         className="mt-1 block text-xs text-sky-600 underline"
                       >
                         View payment slip
-                      </a>
+                      </PaymentSlipLink>
                     )}
                     {selected.paymentMethod === "bank" && selected.paymentStatus !== "paid" && (
                       <Button size="sm" className="mt-2 bg-emerald-600 hover:bg-emerald-700" onClick={() => void approveBankPayment(selected)}>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { customerSupabase as supabase } from "@/lib/supabase";
+import PaymentSlipLink from "@/components/PaymentSlipLink";
 import { useCustomerStore } from "@/lib/onlineStore";
 import { Button } from "@/components/ui/button";
 
@@ -105,30 +106,20 @@ export default function CustomerPreorderHistory() {
   }, [customer?.id]);
 
   const acceptQuotation = async (orderId: string) => {
-    const { error } = await supabase
-      .from("preorder_orders")
-      .update({
-        quotation_status: "accepted",
-        order_status: "accepted",
-        payment_status: "pending",
-        request_type: "order",
-        quotation_responded_at: new Date().toISOString(),
-      })
-      .eq("id", orderId);
+    const { error } = await supabase.rpc("respond_to_my_quotation", {
+      p_order_id: orderId,
+      p_accept: true,
+    });
     if (error) return alert(error.message);
     alert("Quotation accepted. Please contact store/payment section for payment confirmation.");
     await load();
   };
 
   const declineQuotation = async (orderId: string) => {
-    const { error } = await supabase
-      .from("preorder_orders")
-      .update({
-        quotation_status: "declined",
-        order_status: "rejected",
-        quotation_responded_at: new Date().toISOString(),
-      })
-      .eq("id", orderId);
+    const { error } = await supabase.rpc("respond_to_my_quotation", {
+      p_order_id: orderId,
+      p_accept: false,
+    });
     if (error) return alert(error.message);
     await load();
   };
@@ -253,9 +244,9 @@ export default function CustomerPreorderHistory() {
                         </a>
                       )}
                       {o.payment_slip_url && (
-                        <a href={o.payment_slip_url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-blue-600 underline">
+                        <PaymentSlipLink client={supabase} value={o.payment_slip_url} className="text-sm font-semibold text-blue-600 underline">
                           View Payment Slip
-                        </a>
+                        </PaymentSlipLink>
                       )}
                     </div>
 

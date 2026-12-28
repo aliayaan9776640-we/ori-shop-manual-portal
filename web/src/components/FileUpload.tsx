@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { Upload, X, Loader2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/lib/supabase";
+import { isPrivateSlip, paymentSlipUrl, uploadPaymentSlip } from "@/lib/paymentSlips";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +25,8 @@ export type FileUploadProps = {
   maxMb?: number;
   /** Show the URL text input alongside the upload button. */
   showUrlField?: boolean;
+  /** For payment slips: store the file privately, as the user signed in to this client. */
+  privateSlipClient?: SupabaseClient;
   className?: string;
   previewClassName?: string;
 };
@@ -43,11 +47,25 @@ export default function FileUpload({
   acceptPdf = false,
   maxMb = DEFAULT_MAX_MB,
   showUrlField = true,
+  privateSlipClient,
   className,
   previewClassName,
 }: FileUploadProps): JSX.Element {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState<boolean>(false);
+  const [slipLink, setSlipLink] = useState<string>("");
+
+  useEffect(() => {
+    setSlipLink("");
+    if (!privateSlipClient || !isPrivateSlip(value)) return;
+    let cancelled = false;
+    void paymentSlipUrl(privateSlipClient, value).then((url) => {
+      if (!cancelled) setSlipLink(url ?? "");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [value, privateSlipClient]);
 
   const accept = acceptPdf
     ? "image/png,image/jpeg,image/jpg,image/webp,application/pdf"
@@ -82,6 +100,17 @@ export default function FileUpload({
       const key = `${safeFolder}/${Date.now()}-${Math.random()
         .toString(36)
         .slice(2, 8)}.${ext}`;
+
+      if (privateSlipClient) {
+        const slip = await uploadPaymentSlip(privateSlipClient, key, file);
+        if (slip.error) {
+          toast.error(slip.error);
+          return;
+        }
+        onChange(slip.value);
+        toast.success("File uploaded");
+        return;
+      }
 
       const { error: upErr } = await supabase.storage
         .from(BUCKET)
@@ -135,8 +164,9 @@ export default function FileUpload({
     onChange("");
   };
 
-  const showImagePreview = value && isImageUrl(value);
-  const showPdfPreview = value && isPdfUrl(value);
+  const previewUrl = isPrivateSlip(value) ? slipLink : value;
+  const showImagePreview = previewUrl && isImageUrl(value);
+  const showPdfPreview = previewUrl && isPdfUrl(value);
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -198,7 +228,7 @@ export default function FileUpload({
           )}
         >
           <img
-            src={value}
+            src={previewUrl}
             alt=""
             className="h-full w-full object-cover"
             onError={(e) => {
@@ -210,7 +240,7 @@ export default function FileUpload({
 
       {showPdfPreview && !showImagePreview && (
         <a
-          href={value}
+          href={previewUrl}
           target="_blank"
           rel="noreferrer"
           className="flex items-center gap-2 rounded-md border bg-muted px-3 py-2 text-xs hover:bg-muted/70"
